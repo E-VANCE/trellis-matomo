@@ -12,18 +12,22 @@ Add the role to the `galaxy.yml` file of Trellis:
 - name: trellis-matomo
   src: https://github.com/E-VANCE/trellis-matomo
   type: git
-  version: '0.5'
+  version: '0.6'
 ```
 
 Run `ansible-galaxy install -r galaxy.yml` (or `trellis galaxy install` is you have [trellis-cli](https://github.com/roots/trellis-cli)) to install the new role.
 
-Then, add the role into `server.yml` and/or `dev.yml`:
+Then, add the role into `server.yml` and/or `dev.yml`, after `wordpress-setup`:
 
 ```yaml
 roles:
     ... other Trellis roles ...
     - { role: trellis-matomo, tags: [matomo]}
 ```
+
+To install Matomo on one environment only, add a condition, e.g. `- { role: trellis-matomo, tags: [matomo], when: env == 'production' }`.
+
+The role has no handlers of its own. It notifies the `reload nginx` handler (which runs `nginx -t` before the reload) and the `reload php-fpm` handler of Trellis's `common` role, so it must run in a play that includes `common` (`server.yml` and `dev.yml` do). Up to version 0.5 the role defined its own handlers with these names. They replaced Trellis's handlers in the whole play: with a `when` on the role, Nginx and PHP-FPM were not reloaded on the other environments, and on the selected environment Nginx was reloaded without `nginx -t`.
 
 After adding the role to the above file(s) and running the install, provision your Vagrant box via `vagrant reload --provision` (if it's running) or `vagrant provision` (if it's not). If you haven't provisioned the box yet simply run `vagrant up`.
 
